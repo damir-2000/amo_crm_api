@@ -74,6 +74,7 @@ class EmbeddedSchema[K](BaseModel):
                 "links",
                 "loss_reasons",
                 "tags",
+                "notes",
             )
         ),
     ] = []

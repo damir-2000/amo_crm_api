@@ -4,6 +4,8 @@ from typing import Any, TypeVar, get_args
 
 from pydantic import TypeAdapter
 
+from amo_crm_api.schemas.notes import NoteSchema
+
 from .auth import BaseAuth
 from .filters import Filter
 from .schemas import (
@@ -198,6 +200,28 @@ class AmoCRMApi[LeadType: LeadSchema, ContactType: ContactSchema]:
     def get_lead_tags(self) -> Iterable[TagSchema]:
         return self._objects_list_generator(object_type=TagSchema, path="/leads/tags")
 
+    def get_lead_notes(
+        self, filters: list[Filter] | None = None, limit: int = 50
+    ) -> Iterable[NoteSchema]:
+        if filters is None:
+            filters = []
+        params = {"limit": limit, "page": 1}
+        params.update(self._filters_to_params(filters))
+        return self._objects_list_generator(
+            object_type=NoteSchema, path="/leads/notes", params=params
+        )
+
+    def get_contact_notes(
+        self, filters: list[Filter] | None = None, limit: int = 50
+    ) -> Iterable[NoteSchema]:
+        if filters is None:
+            filters = []
+        params = {"limit": limit, "page": 1}
+        params.update(self._filters_to_params(filters))
+        return self._objects_list_generator(
+            object_type=NoteSchema, path="/contacts/notes", params=params
+        )
+
     @staticmethod
     def _filters_to_params(filters: list[Filter]) -> dict[str, Any]:
         params = {}
@@ -228,7 +252,7 @@ class AmoCRMApi[LeadType: LeadSchema, ContactType: ContactSchema]:
         object_type: type,
         path: str,
         params: dict[str, Any] | None = None,
-        limit=100,
+        limit=250,
     ) -> Iterable[Any]:
         params = params if params else {}
         params["limit"] = params.get("limit", limit)
@@ -237,7 +261,7 @@ class AmoCRMApi[LeadType: LeadSchema, ContactType: ContactSchema]:
         while True:
             response = self.request(method="GET", path=path, params=params)
 
-            if response.status_code != 200:
+            if response.status_code != 200 or response.content is None:
                 break
             item_list = (
                 listModelSchema[object_type]  # type: ignore
