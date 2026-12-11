@@ -1,10 +1,10 @@
 from datetime import datetime
-from typing import Annotated, List, Optional
+from typing import Annotated, Any
 
 from pydantic import AliasChoices, BaseModel, Field
 
 from .base_model import BaseModelForFieldsSchema, MultiTextField
-from .common import CustomFieldsValueSchema, ValueSchema, TagSchema
+from .common import CustomFieldsValueSchema, TagSchema, ValueSchema
 
 
 class ContactLeadSchema(BaseModel):
@@ -12,64 +12,64 @@ class ContactLeadSchema(BaseModel):
 
 
 class ContactEmbeddedSchema(BaseModel):
-    tags: List[TagSchema] = []
-    leads: List[ContactLeadSchema] = []
-    companies: List = []
+    tags: list[TagSchema] = []
+    leads: list[ContactLeadSchema] = []
+    companies: list = []
 
 
 class ContactSchema(BaseModelForFieldsSchema):
-    id: Optional[int] = None
-    name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    responsible_user_id: Optional[int] = None
-    group_id: Optional[int] = None
+    id: int | None = None
+    name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    responsible_user_id: int | None = None
+    group_id: int | None = None
     created_by: Annotated[
-        Optional[int],
+        int | None,
         Field(
             validation_alias=AliasChoices("created_by", "created_user_id"), exclude=True
         ),
     ] = None
     updated_by: Annotated[
-        Optional[int],
+        int | None,
         Field(
             validation_alias=AliasChoices("updated_by", "modified_user_id"),
             exclude=True,
         ),
     ] = None
-    created_at: Annotated[
-        Optional[datetime], Field(exclude=True)
-    ] = None
-    updated_at: Annotated[
-        Optional[datetime], Field(exclude=True)
-    ] = None
-    closest_task_at: Annotated[Optional[datetime], Field(exclude=True)] = None
-    is_deleted: Optional[bool] = None
-    is_unsorted: Optional[bool] = None
+    created_at: Annotated[datetime | None, Field(exclude=True)] = None
+    updated_at: Annotated[datetime | None, Field(exclude=True)] = None
+    closest_task_at: Annotated[datetime | None, Field(exclude=True)] = None
+    is_deleted: bool | None = None
+    is_unsorted: bool | None = None
     custom_fields_values: Annotated[
-        Optional[List[CustomFieldsValueSchema]],
+        list[CustomFieldsValueSchema] | None,
         Field(validation_alias=AliasChoices("custom_fields", "custom_fields_values")),
     ] = None
-    account_id: Optional[int] = None
+    account_id: int | None = None
     embedded: Annotated[
-        Optional[ContactEmbeddedSchema],
+        ContactEmbeddedSchema | None,
         Field(alias="_embedded", serialization_alias="_embedded"),
     ] = None
     leads: Annotated[
-        List[ContactLeadSchema],
+        list[ContactLeadSchema],
         Field(validation_alias=AliasChoices("leads", "linked_leads_id")),
         Field(exclude=True),
     ] = []
-    tags: Annotated[List[TagSchema], Field(exclude=True)] = []
-    contact_type: Optional[str] = None
+    tags: Annotated[list[TagSchema], Field(exclude=True)] = []
+    contact_type: str | None = None
     phone: Annotated[
-        Optional[List[ValueSchema]], MultiTextField(field_code="PHONE"), Field(exclude=True)
+        list[ValueSchema] | None,
+        MultiTextField(field_code="PHONE"),
+        Field(exclude=True),
     ] = None
     email: Annotated[
-        Optional[List[ValueSchema]], MultiTextField(field_code="EMAIL"), Field(exclude=True)
+        list[ValueSchema] | None,
+        MultiTextField(field_code="EMAIL"),
+        Field(exclude=True),
     ] = None
 
-    def model_post_init(self, __context) -> None:
+    def model_post_init(self, __context: Any) -> None:
         if self.embedded and self.embedded.leads:
             self.leads = self.embedded.leads
             self.tags = self.embedded.tags

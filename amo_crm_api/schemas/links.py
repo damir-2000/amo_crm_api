@@ -1,18 +1,16 @@
-from typing import Optional
-
 from pydantic import BaseModel
 
 
 class MetadataSchema(BaseModel):
-    quantity: Optional[int] = None
-    catalog_id: Optional[int] = None
-    main_contact: Optional[bool] = None
-    price_id: Optional[int] = None
+    quantity: int | None = None
+    catalog_id: int | None = None
+    main_contact: bool | None = None
+    price_id: int | None = None
 
 
 class LinkSchema(BaseModel):
     to_entity_id: int
     to_entity_type: str
-    metadata: Optional[MetadataSchema]
-    entity_id: Optional[int] = None
-    entity_type: Optional[str] = None
+    metadata: MetadataSchema | None
+    entity_id: int | None = None
+    entity_type: str | None = None

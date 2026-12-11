@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -53,7 +53,7 @@ class RightsSchema(BaseModel):
     mail_access: bool
     catalog_access: bool
     files_access: bool
-    status_rights: List[StatusRightSchema]
+    status_rights: list[StatusRightSchema]
     catalog_rights: Any
     custom_fields_rights: Any
     oper_day_reports_view_access: bool
@@ -61,8 +61,8 @@ class RightsSchema(BaseModel):
     is_admin: bool
     is_free: bool
     is_active: bool
-    group_id: Optional[int] = None
-    role_id: Optional[int] = None
+    group_id: int | None = None
+    role_id: int | None = None
 
 
 class UserSchema(BaseModel):

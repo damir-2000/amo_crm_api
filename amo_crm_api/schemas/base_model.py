@@ -1,8 +1,7 @@
 import inspect
 from abc import ABC, abstractmethod
 from datetime import date, datetime, time, timedelta, timezone
-from functools import cached_property
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, field_serializer
 
@@ -12,10 +11,10 @@ t_zone = timezone(offset=timedelta(hours=5))
 
 
 class CustomFieldType(ABC):
-    valid_type: List[str] = []
+    valid_type: ClassVar[list[str]]
 
     def __init__(
-        self, field_id: Optional[int] = None, field_code: Optional[str] = None
+        self, field_id: int | None = None, field_code: str | None = None
     ) -> None:
         self.field_id = field_id
         self.field_code = field_code
@@ -39,18 +38,18 @@ class CustomFieldType(ABC):
 class TextField(CustomFieldType):
     """return -> str"""
 
-    valid_type = ["text", "textarea"]
+    valid_type: ClassVar[list[str]] = ["text", "textarea"]
 
-    def on_get(self, values: Optional[List[ValueSchema]]) -> Optional[str]:
+    def on_get(self, values: list[ValueSchema] | None) -> str | None:
         if values:
             return str(values[0].value)
         return None
 
     def on_set(self, values: str) -> CustomFieldsValueSchema:
-        
+
         if values is None:
             values = ""
-            
+
         return CustomFieldsValueSchema(
             field_id=self.field_id,
             field_code=self.field_code,
@@ -59,21 +58,23 @@ class TextField(CustomFieldType):
 
 
 class URLField(TextField):
-    valid_type = ["url"]
+    valid_type: ClassVar[list[str]] = ["url"]
 
 
 class AddressField(TextField):
-    valid_type = ["streetaddress"]
+    valid_type: ClassVar[list[str]] = ["streetaddress"]
+
 
 class TrackingField(TextField):
-    valid_type = ["tracking_data"]
+    valid_type: ClassVar[list[str]] = ["tracking_data"]
+
 
 class CheckboxField(CustomFieldType):
     """return -> bool"""
 
-    valid_type = ["checkbox"]
+    valid_type: ClassVar[list[str]] = ["checkbox"]
 
-    def on_get(self, values: Optional[List[ValueSchema]]) -> Optional[bool]:
+    def on_get(self, values: list[ValueSchema] | None) -> bool | None:
         if values:
             return bool(values[0].value)
         return None
@@ -89,20 +90,18 @@ class CheckboxField(CustomFieldType):
 class SelectField(CustomFieldType):
     """return -> Value"""
 
-    valid_type = ["select", "multiselect"]
+    valid_type: ClassVar[list[str]] = ["select", "multiselect"]
 
     def __init__(
         self,
-        field_id: Optional[int] = None,
-        field_code: Optional[str] = None,
-        enums: Optional[Dict[Any, ValueSchema]] = None,
+        field_id: int | None = None,
+        field_code: str | None = None,
+        enums: dict[Any, ValueSchema] | None = None,
     ) -> None:
         self.enums = enums
         super().__init__(field_id, field_code)
 
-    def on_get(
-        self, values: Optional[List[ValueSchema]]
-    ) -> Optional[Union[ValueSchema, Any]]:
+    def on_get(self, values: list[ValueSchema] | None) -> ValueSchema | Any | None:
         if values:
             value = values[0]
 
@@ -116,7 +115,7 @@ class SelectField(CustomFieldType):
             return value
         return None
 
-    def on_set(self, values: ValueSchema) -> Optional[CustomFieldsValueSchema]:
+    def on_set(self, values: ValueSchema) -> CustomFieldsValueSchema | None:
         assign_values = None
         if values is not None:
             if self.enums:
@@ -132,22 +131,20 @@ class SelectField(CustomFieldType):
 
 
 class RadioButtonField(SelectField):
-    valid_type = ["radiobutton"]
+    valid_type: ClassVar[list[str]] = ["radiobutton"]
 
 
 class MultiSelectField(CustomFieldType):
     """return -> Value"""
 
-    valid_type = ["multiselect"]
+    valid_type: ClassVar[list[str]] = ["multiselect"]
 
-    def on_get(
-        self, values: Optional[List[ValueSchema]]
-    ) -> Optional[List[ValueSchema]]:
+    def on_get(self, values: list[ValueSchema] | None) -> list[ValueSchema] | None:
         if values:
             return values
         return None
 
-    def on_set(self, values: List[ValueSchema]) -> CustomFieldsValueSchema:
+    def on_set(self, values: list[ValueSchema]) -> CustomFieldsValueSchema:
         assign_values = None
         if values is not None:
             assign_values = values
@@ -157,15 +154,15 @@ class MultiSelectField(CustomFieldType):
 
 
 class MultiTextField(MultiSelectField):
-    valid_type = ["multitext"]
+    valid_type: ClassVar[list[str]] = ["multitext"]
 
 
 class NumericField(CustomFieldType):
     """return -> Float"""
 
-    valid_type = ["numeric"]
+    valid_type: ClassVar[list[str]] = ["numeric"]
 
-    def on_get(self, values: Optional[List[ValueSchema]]) -> Optional[float]:
+    def on_get(self, values: list[ValueSchema] | None) -> float | None:
         if values:
             value = values[0].value
             if isinstance(value, str):
@@ -186,9 +183,9 @@ class NumericField(CustomFieldType):
 class DateField(CustomFieldType):
     """return -> Date"""
 
-    valid_type = ["date", "date_time", "birthday"]
+    valid_type: ClassVar[list[str]] = ["date", "date_time", "birthday"]
 
-    def on_get(self, values: Optional[List[ValueSchema]]) -> Optional[date]:
+    def on_get(self, values: list[ValueSchema] | None) -> date | None:
         if values:
             value = values[0].value
             if isinstance(value, int) or (isinstance(value, str) and value.isdigit()):
@@ -216,9 +213,9 @@ class DateField(CustomFieldType):
 class DateTimeField(CustomFieldType):
     """return -> Datetime"""
 
-    valid_type = ["date_time"]
+    valid_type: ClassVar[list[str]] = ["date_time"]
 
-    def on_get(self, values: Optional[List[ValueSchema]]) -> Optional[datetime]:
+    def on_get(self, values: list[ValueSchema] | None) -> datetime | None:
         if values:
             value = values[0].value
             if isinstance(value, int) or (isinstance(value, str) and value.isdigit()):
@@ -238,7 +235,7 @@ class DateTimeField(CustomFieldType):
 
 
 class BaseModelForFieldsSchema(BaseModel):
-    custom_fields_values: Optional[List[CustomFieldsValueSchema]] = None
+    custom_fields_values: list[CustomFieldsValueSchema] | None = None
 
     # @cached_property
     def _all_annotations(self) -> dict:
@@ -260,9 +257,9 @@ class BaseModelForFieldsSchema(BaseModel):
 
         return field_types
 
-    def model_post_init(self, __context) -> None:
+    def model_post_init(self, __context: Any) -> None:
         if self.custom_fields_values and len(self.custom_fields_values) > 0:
-            custom_fields: dict[Union[str, int], CustomFieldsValueSchema] = {}
+            custom_fields: dict[str | int, CustomFieldsValueSchema] = {}
             for custom_field in self.custom_fields_values:
                 if custom_field.field_id:
                     custom_fields[custom_field.field_id] = custom_field
@@ -283,16 +280,16 @@ class BaseModelForFieldsSchema(BaseModel):
                         raise TypeError
                     value = custom_types.on_get(values=field.values)
                     self.__setattr__(key, value)
-    
+
     @field_serializer("custom_fields_values")
     def serialize_courses_in_order(
-        self, custom_fields_values: Optional[List[CustomFieldsValueSchema]]
+        self, custom_fields_values: list[CustomFieldsValueSchema] | None
     ):
         if custom_fields_values is None:
             custom_fields_values = []
 
         new_custom_fields_values = []
-        field_ids: List[Union[int, str]] = []
+        field_ids: list[int | str] = []
 
         for key, custom_types in self._custom_fields_type().items():
             values = self.__getattribute__(key)

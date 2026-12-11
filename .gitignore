@@ -1,11 +1,13 @@
 #python
 virt
 venv*
+.venv
 pip
 .vscode
 .idea
 .mypy_cache
-
+dist
+*.egg-info
 #database
 
 #cache

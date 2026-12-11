@@ -1,4 +1,4 @@
-from typing import Annotated, List, Optional
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
 
@@ -15,7 +15,7 @@ class StatusSchema(BaseModel):
 
 
 class PipelineEmbeddedSchema(BaseModel):
-    statuses: List[StatusSchema]
+    statuses: list[StatusSchema]
 
 
 class PipelineSchema(BaseModel):
@@ -26,12 +26,10 @@ class PipelineSchema(BaseModel):
     is_unsorted_on: bool
     is_archive: bool
     account_id: int
-    embedded: Annotated[
-        Optional[PipelineEmbeddedSchema], Field(alias="_embedded")
-    ] = None
-    statuses: List[StatusSchema] = []
+    embedded: Annotated[PipelineEmbeddedSchema | None, Field(alias="_embedded")] = None
+    statuses: list[StatusSchema] = []
 
-    def model_post_init(self, __context) -> None:
+    def model_post_init(self, __context: Any) -> None:
         if self.embedded and self.embedded.statuses:
             self.statuses = self.embedded.statuses
         super().model_post_init(__context)

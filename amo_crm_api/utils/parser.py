@@ -247,13 +247,13 @@ def get_value(obj, key, default=None):
             return default
 
 
-class Undefined(object):
+class Undefined:
     """
     Use Undefined() rather than None to distinguish from null.
     """
 
 
-class JsonStep(object):
+class JsonStep:
     """
     Struct to represent "step" as described in HTML JSON form algorithm
     """
@@ -262,8 +262,8 @@ class JsonStep(object):
         self.__dict__.update(kwargs)
 
     def __repr__(self):
-        vals = ",".join("%s=%s" % (key, val) for key, val in self.__dict__.items())
-        return "JsonStep(%s)" % vals
+        vals = ",".join(f"{key}={val}" for key, val in self.__dict__.items())
+        return f"JsonStep({vals})"
 
     type = None
     next_type = None

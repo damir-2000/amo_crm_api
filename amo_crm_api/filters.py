@@ -15,7 +15,7 @@ class SingleFilter(Filter):
         return self
 
     def _as_params(self):
-        return {"filter[{}]".format(self._name): self._value}
+        return {f"filter[{self._name}]": self._value}
 
 
 class SingleListFilter(Filter):
@@ -24,7 +24,7 @@ class SingleListFilter(Filter):
         return self
 
     def _as_params(self):
-        return {"filter[{}][]".format(self._name): self._value}
+        return {f"filter[{self._name}][]": self._value}
 
 
 class MultiFilter(Filter):
@@ -33,7 +33,7 @@ class MultiFilter(Filter):
         return self
 
     def _as_params(self):
-        return {"filter[{}][0]".format(self._name): self._values}
+        return {f"filter[{self._name}][0]": self._values}
 
 
 class RangeFilter(Filter):
@@ -44,8 +44,8 @@ class RangeFilter(Filter):
 
     def _as_params(self):
         return {
-            "filter[{}][from]".format(self._name): self._value_from,
-            "filter[{}][to]".format(self._name): self._value_to,
+            f"filter[{self._name}][from]": self._value_from,
+            f"filter[{self._name}][to]": self._value_to,
         }
 
 
@@ -57,26 +57,26 @@ class DateRangeFilter(RangeFilter):
 
 
 class EventsFiltersByPipelineAndStatus(Filter):
-    def __call__(self, pipline_id, status_id):
-        self._pipline_id = pipline_id
+    def __call__(self, pipeline_id, status_id):
+        self._pipeline_id = pipeline_id
         self._status_id = status_id
         return self
 
     def _as_params(self):
         return {
-            "filter[value_before][leads_statuses][0][pipeline_id]": self._pipline_id,
+            "filter[value_before][leads_statuses][0][pipeline_id]": self._pipeline_id,
             "filter[value_before][leads_statuses][0][status_id]": self._status_id,
         }
 
 
 class FiltersByPipelineAndStatus(Filter):
-    def __call__(self, pipline_id, status_id):
-        self._pipline_id = pipline_id
+    def __call__(self, pipeline_id, status_id):
+        self._pipeline_id = pipeline_id
         self._status_id = status_id
         return self
 
     def _as_params(self):
         return {
-            "filter[{}][0][pipeline_id]".format(self._name): self._pipline_id,
-            "filter[{}][0][status_id]".format(self._name): self._status_id,
+            f"filter[{self._name}][0][pipeline_id]": self._pipeline_id,
+            f"filter[{self._name}][0][status_id]": self._status_id,
         }

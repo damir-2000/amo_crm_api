@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Generic, List, Optional, TypeVar, Union
+from typing import Annotated, TypeVar
 
 from pydantic import AliasChoices, BaseModel, BeforeValidator, Field
 
@@ -13,37 +13,40 @@ class ValueItemSchema(BaseModel):
 
 
 class ValueSchema(BaseModel):
-    value: Union[Union[bool, int, float, str], ValueItemSchema, None] = None
-    subtype: Optional[str] = None
+    value: bool | int | float | str | ValueItemSchema | None = None
+    subtype: str | None = None
     enum_id: Annotated[
-        Optional[int],
+        int | None,
         Field(validation_alias=AliasChoices("enum_id", "enum")),
     ] = None
     enum_code: Annotated[
-        Optional[str], Field(validation_alias=AliasChoices("enum_code", "code"), exclude=True)
+        str | None,
+        Field(validation_alias=AliasChoices("enum_code", "code"), exclude=True),
     ] = None
 
 
 class CustomFieldsValueSchema(BaseModel):
     field_id: Annotated[
-        Optional[int], Field(validation_alias=AliasChoices("id", "field_id"))
+        int | None, Field(validation_alias=AliasChoices("id", "field_id"))
     ] = None
     field_name: Annotated[
-        Optional[str], Field(validation_alias=AliasChoices("name", "field_name"))
+        str | None, Field(validation_alias=AliasChoices("name", "field_name"))
     ] = None
     field_code: Annotated[
-        Optional[str], Field(validation_alias=AliasChoices("code", "field_code"))
+        str | None, Field(validation_alias=AliasChoices("code", "field_code"))
     ] = None
-    field_type: Optional[str] = None
+    field_type: str | None = None
     values: Annotated[
-        Union[ValueSchema, List[ValueSchema], None],
+        ValueSchema | list[ValueSchema] | None,
         BeforeValidator(
             lambda x: (
                 [
                     (
                         ValueSchema(**i)
                         if isinstance(i, dict)
-                        else i if isinstance(i, ValueSchema) else ValueSchema(value=i)
+                        else i
+                        if isinstance(i, ValueSchema)
+                        else ValueSchema(value=i)
                     )
                     for i in x
                 ]
@@ -57,9 +60,9 @@ class CustomFieldsValueSchema(BaseModel):
 K = TypeVar("K")
 
 
-class EmbeddedSchema(BaseModel, Generic[K]):
+class EmbeddedSchema[K](BaseModel):
     objects: Annotated[
-        List[K],
+        list[K],
         Field(
             validation_alias=AliasChoices(
                 "leads",
@@ -70,14 +73,14 @@ class EmbeddedSchema(BaseModel, Generic[K]):
                 "users",
                 "links",
                 "loss_reasons",
-                "tags"
+                "tags",
             )
         ),
     ] = []
 
 
-class ListModelSchema(BaseModel, Generic[K]):
-    page: Annotated[Optional[int], Field(alias="_page")] = None
+class listModelSchema[K](BaseModel):
+    page: Annotated[int | None, Field(alias="_page")] = None
     embedded: Annotated[EmbeddedSchema[K], Field(alias="_embedded")]
 
 
@@ -87,13 +90,13 @@ class UpdateResponseSchema(BaseModel):
 
 
 class ComplexCreateResponseSchema(BaseModel):
-    id: Optional[int] = None
-    contact_id: Optional[int] = None
-    company_id: Optional[int] = None
-    merged: Optional[bool] = None
+    id: int | None = None
+    contact_id: int | None = None
+    company_id: int | None = None
+    merged: bool | None = None
 
 
 class TagSchema(BaseModel):
     id: int
-    name: Optional[str] = None
-    color: Annotated[Optional[str], Field(exclude=True)] = None
+    name: str | None = None
+    color: Annotated[str | None, Field(exclude=True)] = None

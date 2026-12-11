@@ -1,5 +1,3 @@
-
-
 class DoesNotExist(Exception):
     pass
 

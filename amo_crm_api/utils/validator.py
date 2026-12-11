@@ -7,4 +7,5 @@ def set_tz(hours: int, minutes: int = 0):
             delta = timedelta(hours=hours, minutes=minutes)
             return t.replace(tzinfo=timezone(offset=delta)) + delta
         return t
+
     return replace

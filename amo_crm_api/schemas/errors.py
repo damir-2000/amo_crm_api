@@ -1,4 +1,4 @@
-from typing import List, Annotated
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -11,11 +11,13 @@ class Error(BaseModel):
 
 class ValidationError(BaseModel):
     request_id: str
-    errors: List[Error]
+    errors: list[Error]
 
 
 class Model(BaseModel):
-    validation_errors: Annotated[List[ValidationError], Field(alias='validation-errors')]
+    validation_errors: Annotated[
+        list[ValidationError], Field(alias="validation-errors")
+    ]
     title: str
     type: str
     status: int

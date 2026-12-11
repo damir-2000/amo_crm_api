@@ -1,5 +1,6 @@
+from collections.abc import Iterable
 from functools import cached_property
-from typing import Any, Dict, Generic, Iterable, List, Optional, Type, TypeVar, get_args
+from typing import Any, TypeVar, get_args
 
 from pydantic import TypeAdapter
 
@@ -9,22 +10,22 @@ from .schemas import (
     ComplexCreateResponseSchema,
     ContactSchema,
     CustomFieldSchema,
+    LeadLossReasonSchema,
     LeadSchema,
-    ListModelSchema,
+    LinkSchema,
     PipelineSchema,
     StatusSchema,
+    TagSchema,
     UpdateResponseSchema,
     UserSchema,
-    LinkSchema,
-    LeadLossReasonSchema,
-    TagSchema,
+    listModelSchema,
 )
 
 LeadType = TypeVar("LeadType", bound=LeadSchema)
 ContactType = TypeVar("ContactType", bound=ContactSchema)
 
 
-class AmoCRMApi(Generic[LeadType, ContactType]):
+class AmoCRMApi[LeadType: LeadSchema, ContactType: ContactSchema]:
     def __init__(self, auth: BaseAuth) -> None:
         self._auth = auth
         self.request = self._auth.request
@@ -38,20 +39,22 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         )
         return self._lead_model.model_validate_json(json_data=response.content)
 
-    def get_lead_links(self, lead_id: int) -> List[LinkSchema]:
+    def get_lead_links(self, lead_id: int) -> list[LinkSchema]:
         response = self.request(
             method="GET",
             path=f"/leads/{lead_id}/links",
         )
         return (
-            ListModelSchema[LinkSchema]
+            listModelSchema[LinkSchema]
             .model_validate_json(response.content)
             .embedded.objects
         )
 
     def get_lead_list(
-        self, filters: List[Filter] = [], limit: int = 50
+        self, filters: list[Filter] | None = None, limit: int = 50
     ) -> Iterable[LeadType]:
+        if filters is None:
+            filters = []
         model = self._lead_model
         params = {"with": "contacts,loss_reason", "limit": limit, "page": 1}
         params.update(self._filters_to_params(filters))
@@ -59,7 +62,7 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
             object_type=model, path="/leads", params=params
         )
 
-    def create_lead(self, lead: LeadType) -> LeadType:
+    def create_lead(self, lead: LeadType) -> bytes | None:
         response = self.request(
             method="POST", path="/leads", json=[lead.model_dump(exclude_unset=True)]
         )
@@ -74,7 +77,7 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         lead_data["_embedded"]["contacts"] = [contact_data]
         response = self.request(method="POST", path="/leads/complex", json=[lead_data])
 
-        return TypeAdapter(List[ComplexCreateResponseSchema]).validate_json(
+        return TypeAdapter(list[ComplexCreateResponseSchema]).validate_json(
             response.content
         )[0]
 
@@ -93,20 +96,22 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         )
         return self._contact_model.model_validate_json(json_data=response.content)
 
-    def get_contact_links(self, contact_id: int) -> List[LinkSchema]:
+    def get_contact_links(self, contact_id: int) -> list[LinkSchema]:
         response = self.request(
             method="GET",
             path=f"/contacts/{contact_id}/links",
         )
         return (
-            ListModelSchema[LinkSchema]
+            listModelSchema[LinkSchema]
             .model_validate_json(response.content)
             .embedded.objects
         )
 
     def get_contact_list(
-        self, filters: List[Filter] = [], limit: int = 50
+        self, filters: list[Filter] | None = None, limit: int = 50
     ) -> Iterable[ContactType]:
+        if filters is None:
+            filters = []
         model = self._contact_model
         params = {"with": "leads", "limit": limit, "page": 1}
         params.update(self._filters_to_params(filters))
@@ -114,7 +119,7 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
             object_type=model, path="/contacts", params=params
         )
 
-    def create_contact(self, contact: ContactType) -> ContactType:
+    def create_contact(self, contact: ContactType) -> bytes | None:
         response = self.request(
             method="POST",
             path="/contacts",
@@ -135,10 +140,10 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         response = self.request(method="GET", path=f"/leads/pipelines/{pipeline_id}")
         return PipelineSchema.model_validate_json(response.content)
 
-    def get_pipeline_list(self) -> List[PipelineSchema]:
+    def get_pipeline_list(self) -> list[PipelineSchema]:
         response = self.request(method="GET", path="/leads/pipelines")
         return (
-            ListModelSchema[PipelineSchema]
+            listModelSchema[PipelineSchema]
             .model_validate_json(json_data=response.content)
             .embedded.objects
         )
@@ -149,12 +154,12 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         )
         return StatusSchema.model_validate_json(response.content)
 
-    def get_pipeline_status_list(self, pipeline_id: int) -> List[StatusSchema]:
+    def get_pipeline_status_list(self, pipeline_id: int) -> list[StatusSchema]:
         response = self.request(
             method="GET", path=f"/leads/pipelines/{pipeline_id}/statuses"
         )
         return (
-            ListModelSchema[StatusSchema]
+            listModelSchema[StatusSchema]
             .model_validate_json(response.content)
             .embedded.objects
         )
@@ -182,10 +187,10 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         )
         return LeadLossReasonSchema.model_validate_json(response.content)
 
-    def get_loss_reason_list(self) -> List[LeadLossReasonSchema]:
+    def get_loss_reason_list(self) -> list[LeadLossReasonSchema]:
         response = self.request(method="GET", path="/leads/loss_reasons")
         return (
-            ListModelSchema[LeadLossReasonSchema]
+            listModelSchema[LeadLossReasonSchema]
             .model_validate_json(response.content)
             .embedded.objects
         )
@@ -194,8 +199,8 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         return self._objects_list_generator(object_type=TagSchema, path="/leads/tags")
 
     @staticmethod
-    def _filters_to_params(filters: List[Filter]) -> Dict[str, Any]:
-        params = dict()
+    def _filters_to_params(filters: list[Filter]) -> dict[str, Any]:
+        params = {}
         for filter_obj in filters:
             params.update(filter_obj._as_params())
         return params
@@ -210,16 +215,20 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
         return base_type
 
     @cached_property
-    def _contact_model(self) -> Type[ContactType]:
+    def _contact_model(self) -> type[ContactType]:
         args = get_args(self.__orig_class__)  # type: ignore
-        base_type: Type[ContactType] = ContactSchema  # type: ignore
+        base_type: type[ContactType] = ContactSchema  # type: ignore
         for arg in args:
             if issubclass(arg, base_type):
                 return arg
         return base_type
 
     def _objects_list_generator(
-        self, object_type: type, path: str, params: Optional[dict] = None, limit=250
+        self,
+        object_type: type,
+        path: str,
+        params: dict[str, Any] | None = None,
+        limit=100,
     ) -> Iterable[Any]:
         params = params if params else {}
         params["limit"] = params.get("limit", limit)
@@ -227,16 +236,15 @@ class AmoCRMApi(Generic[LeadType, ContactType]):
 
         while True:
             response = self.request(method="GET", path=path, params=params)
-            
+
             if response.status_code != 200:
                 break
             item_list = (
-                ListModelSchema[object_type]  # type: ignore
+                listModelSchema[object_type]  # type: ignore
                 .model_validate_json(response.content)
                 .embedded.objects
             )
 
-            for item in item_list:
-                yield item
+            yield from item_list
 
             params["page"] += 1
