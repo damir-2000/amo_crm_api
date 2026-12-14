@@ -42,6 +42,8 @@ class NoteParamsSchema(BaseModel):
         default=None,
         description="call_in — имя (str), call_out — ID пользователя (int)",
     )
+    # call_result:str | None = None
+    call_status: int | None = None
 
     # service_message / extended_service_message
     service: str | None = None
