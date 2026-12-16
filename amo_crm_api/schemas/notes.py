@@ -31,7 +31,7 @@ class NoteParamsSchema(BaseModel):
     text: str | None = None
 
     # call_in / call_out
-    uniq: UUID | None = None
+    uniq: str | None = None
     duration: NonNegativeInt | None = Field(
         default=None, description="Длительность звонка, сек"
     )
